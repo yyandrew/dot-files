@@ -9,3 +9,4 @@ import = [ "~/.config/alacritty/theme.toml", "~/.config/alacritty/font.toml", "~
 [window]
 decorations = "Buttonless"
 startup_mode = "Maximized"
+option_as_alt = "Both"
