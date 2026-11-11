@@ -1,0 +1,28 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "name": "matrix"
+  },
+  "keybinds": {
+    "leader": "ctrl+s",
+    "prompt.stash": "alt+s",
+    "prompt.stash.pop": "alt+o",
+    "prompt.stash.list": "alt+l"
+  },
+  "session": {
+    "sidebar": "hide"
+  },
+  "leader": {
+    "timeout": 1500
+  },
+  "mcp": {
+    "atuin": {
+      "type": "local",
+      "command": [
+        "/Users/bohe/.atuin/bin/atuin",
+        "mcp"
+      ],
+      "enabled": true
+    }
+  }
+}
