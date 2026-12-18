@@ -39,8 +39,12 @@ return {
   'williamboman/mason-lspconfig.nvim',
   'neovim/nvim-lspconfig',
   "glepnir/lspsaga.nvim",
-  -- 'nvim-treesitter/nvim-treesitter',
-  -- 'nvim-treesitter/nvim-treesitter-textobjects',
+  {
+    'nvim-treesitter/nvim-treesitter',
+    lazy = false,
+    build = ':TSUpdate'
+  },
+  'nvim-treesitter/nvim-treesitter-textobjects',
   'mfussenegger/nvim-dap',
   {
     'smoka7/hop.nvim',
