@@ -111,10 +111,13 @@ style = "compact"
 history_filter = [
   "^fg ",
   "^nvim ",
-  "^clear;",
+  "^clear",
   "^j ",
   "^tmux",
-  "--help$"
+  "^ls -al*",
+  "--help$",
+  "^curl -H*",
+  "atuin history delete"
 ]
 
 ## prevent commands run with cwd matching any of these regexes from being written
