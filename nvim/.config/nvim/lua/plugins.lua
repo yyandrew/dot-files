@@ -151,36 +151,32 @@ return {
   {
     "NickvanDyke/opencode.nvim",
     dependencies = {
-      -- Recommended for `ask()` and `select()`.
-      -- Required for `snacks` provider.
+      -- Used for snacks.terminal to toggle the opencode TUI.
       ---@module 'snacks' <- Loads `snacks.nvim` types for configuration intellisense.
       { "folke/snacks.nvim", opts = { input = {}, picker = {}, terminal = {} } },
     },
     config = function()
       ---@type opencode.Opts
-      vim.g.opencode_opts = { }
+      vim.g.opencode_opts = {}
 
-      -- Required for `opts.events.reload`.
+      -- Required for automatic buffer reload.
       vim.o.autoread = true
 
-      -- Recommended/example keymaps.
-      vim.keymap.set({ "n", "x" }, "<leader>oa", function() require("opencode").ask("@this: ", { submit = true }) end,
-        { desc = "Ask opencode…" })
-      vim.keymap.set({ "n", "x" }, "<leader>os", function() require("opencode").select() end,
-        { desc = "Execute opencode action…" })
-      vim.keymap.set({ "n", "t" }, "<leader>ot", function() require('snacks.terminal').toggle('opencode', {cwd = vim.fn.getcwd(), win = {position = 'right', enter = false}}) end, { desc = "Toggle opencode" })
+      -- Mention current file in the OpenCode prompt (reads from disk, save first).
+      vim.keymap.set("n", "<leader>oa", function()
+        local path = vim.api.nvim_buf_get_name(0)
+        if path ~= "" then require("opencode").mention(path) end
+      end, { desc = "Mention current file to opencode" })
 
-      vim.keymap.set({ "n", "x" }, "<leader>oo", function() return require("opencode").operator("@this ") end,
-        { desc = "Add range to opencode", expr = true })
-      vim.keymap.set("n", "<leader>ooo", function() return require("opencode").operator("@this ") .. "_" end,
-        { desc = "Add line to opencode", expr = true })
+      -- Toggle opencode TUI via snacks.terminal.
+      vim.keymap.set({ "n", "t" }, "<leader>ot", function() require('snacks.terminal').toggle('opencode', { cwd = vim.fn.getcwd(), win = { position = 'right', enter = false } }) end, { desc = "Toggle opencode" })
 
-      vim.keymap.set("n", "<S-C-u>", function() require("opencode").command("session.half.page.up") end,
-        { desc = "Scroll opencode up" })
-      vim.keymap.set("n", "<S-C-d>", function() require("opencode").command("session.half.page.down") end,
-        { desc = "Scroll opencode down" })
+      -- Mention motion / selection / current line to OpenCode.
+      vim.keymap.set({ "n", "x" }, "<leader>oo", function() return require("opencode").operator() end,
+        { desc = "Mention range to opencode", expr = true })
+      vim.keymap.set("n", "<leader>ooo", function() return require("opencode").operator() .. "_" end,
+        { desc = "Mention line to opencode", expr = true })
 
-      -- You may want these if you stick with the opinionated "<C-a>" and "<C-x>" above — otherwise consider "<leader>o…".
       vim.keymap.set("n", "+", "<C-a>", { desc = "Increment under cursor", noremap = true })
       vim.keymap.set("n", "-", "<C-x>", { desc = "Decrement under cursor", noremap = true })
     end,
