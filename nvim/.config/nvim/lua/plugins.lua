@@ -120,8 +120,18 @@ return {
     -- dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' }, -- if you prefer nvim-web-devicons
     ---@module 'render-markdown'
     ---@type render.md.UserConfig
-    opts = {},
-    ft = { "markdown" },
+    opts = {
+      anti_conceal = { enabled = false },
+      file_types = { "markdown", "opencode_output" },
+      overrides = {
+        filetype = {
+          opencode_output = {
+            code = { style = "normal" }, -- 去掉语言标签和 "lua████" 实心条，只留干净的代码底色（不影响普通 md）
+          },
+        },
+      },
+    },
+    ft = { "markdown", "opencode_output" },
   },
   { "folke/neodev.nvim", opts = {} },
   {
@@ -150,6 +160,7 @@ return {
   },
   {
     "NickvanDyke/opencode.nvim",
+    enabled = false, -- 暂时禁用，测试 sudo-tee/opencode.nvim（两者 Lua 模块同名不能同时启用）
     dependencies = {
       -- Used for snacks.terminal to toggle the opencode TUI.
       ---@module 'snacks' <- Loads `snacks.nvim` types for configuration intellisense.
@@ -165,7 +176,7 @@ return {
       -- Mention current file in the OpenCode prompt (reads from disk, save first).
       vim.keymap.set("n", "<leader>oa", function()
         local path = vim.api.nvim_buf_get_name(0)
-        if path ~= "" then require("opencode").mention(path) end
+        if path ~= "" then require("opencode").mention( path) end
       end, { desc = "Mention current file to opencode" })
 
       -- Toggle opencode TUI via snacks.terminal.
@@ -179,6 +190,58 @@ return {
 
       vim.keymap.set("n", "+", "<C-a>", { desc = "Increment under cursor", noremap = true })
       vim.keymap.set("n", "-", "<C-x>", { desc = "Decrement under cursor", noremap = true })
+    end,
+  },
+  {
+    "sudo-tee/opencode.nvim",
+    name = "sudo-opencode.nvim", -- 独立目录名，避免和 NickvanDyke/opencode.nvim 同名合并
+    dependencies = {
+      "MeanderingProgrammer/render-markdown.nvim",
+    },
+    opts = {
+      ui = {
+        position = "right",
+        output = {
+          compact_assistant_headers = 'minimal', -- 连续同 agent 回复不再重复画分隔线和头部；可设 'hidden' 更干净
+          tools = {
+            show_output = false,            -- 工具详情默认折叠收起（保留标题，za 展开）
+            show_reasoning_output = false,  -- 思考过程默认折叠收起
+            use_folds = true,               -- 想连折叠块都不生成、只留标题，就改成 false
+            folding_threshold = 10,         -- 若开启上面的 show_*，超过约 10 行就折叠（默认 25）
+            streaming_preview_lines = 0,    -- 流式输出时折叠区末尾不额外露出一行预览（默认 1）
+          },
+          max_messages = 20,                -- 初始只渲染最近 20 条（默认 nil 不限制）
+        },
+      },
+      keymap = {
+        editor = {
+          ["<leader>oa"] = { "open_input", desc = "Ask OpenCode" },
+          ["<leader>ot"] = { "toggle", desc = "Toggle OpenCode panel" },
+        },
+      },
+    },
+    config = function(_, opts)
+      require("opencode").setup(opts)
+      -- sudo-tee 只注册了 markdown 语言映射但没调用 treesitter.start，这里补上（隐藏 ** / 反引号 / 链接括号并开启代码语法高亮）
+      local function start_markdown_ts(buf)
+        if vim.api.nvim_buf_is_valid(buf) and not vim.treesitter.highlighter.active[buf] then
+          pcall(vim.treesitter.start, buf, "markdown")
+        end
+      end
+
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = "opencode_output",
+        callback = function(ev)
+          start_markdown_ts(ev.buf)
+        end,
+      })
+
+      -- 兼容已打开的旧输出 buffer（比如不重启发 :source 配置时）
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.bo[buf].filetype == "opencode_output" then
+          start_markdown_ts(buf)
+        end
+      end
     end,
   }
 }
